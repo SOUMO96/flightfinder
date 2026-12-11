@@ -1,0 +1,11 @@
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# build output
+dist/
+
+node_modules/
+.DS_Store
+Thumbs.db

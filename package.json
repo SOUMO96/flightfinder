@@ -1,36 +1,16 @@
 {
   "name": "flightfinder",
-  "version": "1.0.0",
-  "description": "Premium Flight Search Platform with Encrypted User Data",
-  "main": "server.js",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Private flight fare search: real fares fetched server-side, verified sellers only, no tracking",
+  "type": "module",
+  "engines": { "node": ">=18.17" },
   "scripts": {
     "start": "node server.js",
-    "start-all": "node start-servers.js",
-    "demo": "node start-demo.js",
-    "dev": "nodemon server.js",
-    "setup": "node setup.js",
-    "email": "node email-server.js"
+    "dev": "node server.js",
+    "test": "node test/run.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
+    "build:data": "node scripts/build-data.mjs ../vendor-src/ourairports/airports.csv ../vendor-src/naturalearth/ne_50m_land.geojson public/assets/data"
   },
-  "dependencies": {
-    "bcrypt": "^5.1.0",
-    "cors": "^2.8.5",
-    "crypto": "^1.0.1",
-    "dotenv": "^16.3.1",
-    "express": "^4.21.2",
-    "jsonwebtoken": "^9.0.2",
-    "mysql2": "^3.6.0",
-    "nodemailer": "^6.10.1"
-  },
-  "devDependencies": {
-    "nodemon": "^3.0.1"
-  },
-  "keywords": [
-    "flight",
-    "booking",
-    "travel",
-    "encrypted",
-    "secure"
-  ],
-  "author": "FlightFinder Team",
   "license": "MIT"
 }

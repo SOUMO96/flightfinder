@@ -1,0 +1,4 @@
+# text files use LF everywhere; data and fonts are stored byte for byte
+* text=auto eol=lf
+*.bin binary
+*.woff2 binary

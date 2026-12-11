@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FlightFinder · Real fares, searched privately</title>
+<meta name="description" content="Compare real flight fares from airlines and verified agencies. Searches run through our server, so fare sites never see your IP address. No cookies, no tracking, no unknown sellers.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#121211">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.css">
+<script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#/" aria-label="FlightFinder, new search">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 17.5C7 9.5 17 9.5 19.5 17.5"/><circle cx="4.5" cy="17.5" r="2.25"/><circle cx="19.5" cy="17.5" r="2.25"/></svg>
+      <span>FlightFinder</span>
+    </a>
+    <nav class="topnav" aria-label="About">
+      <a href="#how">How prices work</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+    <div class="topbar-end">
+      <label class="currency">
+        <span class="sr-only">Currency</span>
+        <select id="currency">
+          <option value="INR" selected>INR ₹</option>
+          <option value="USD">USD $</option>
+          <option value="EUR">EUR €</option>
+          <option value="GBP">GBP £</option>
+          <option value="AED">AED</option>
+          <option value="SGD">SGD</option>
+          <option value="AUD">AUD</option>
+          <option value="CAD">CAD</option>
+          <option value="JPY">JPY ¥</option>
+        </select>
+      </label>
+      <div class="meter" id="meter">
+        <button type="button" class="meter-btn" aria-expanded="false" aria-controls="meter-pop">
+          <span class="meter-dot" aria-hidden="true"></span><span>Private</span><span class="meter-count"><span data-k="requests">0</span> trackers</span>
+        </button>
+        <div class="pop meter-pop" id="meter-pop" hidden>
+          <p class="pop-title">What this page has done so far</p>
+          <dl class="meter-list">
+            <div><dt>Requests to other companies</dt><dd data-k="requests">0</dd></div>
+            <div><dt>Cookies</dt><dd data-k="cookies">0</dd></div>
+            <div><dt>Things saved on this device</dt><dd data-k="stored">0</dd></div>
+            <div><dt>Blocked by our security policy</dt><dd data-k="blocked">0</dd></div>
+          </dl>
+          <p class="pop-note">Counted live from your browser’s own records. You can check the same numbers in its developer tools.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="hero" aria-label="Search flights">
+    <canvas class="globe" id="globe" aria-hidden="true"></canvas>
+    <div class="globe-tip" id="globe-tip" hidden></div>
+    <div class="wrap hero-in">
+      <div class="globe-anchor" aria-hidden="true"></div>
+
+      <div class="hero-copy">
+        <h1 class="hero-title">Real fares, searched privately</h1>
+        <p class="hero-lede">FlightFinder checks airlines and verified agencies from its own server, so no fare site ever sees your IP address. No cookies, no profile, no unknown sellers.</p>
+      </div>
+
+      <div class="route-head">
+        <p class="route-facts" id="route-facts"></p>
+        <h1 class="route-title" id="route-title"></h1>
+        <div class="route-shift" role="group" aria-label="Change day">
+          <button type="button" class="btn btn-quiet btn-sm" id="shift-prev" aria-label="Search one day earlier"><i data-icon="left"></i><span></span></button>
+          <button type="button" class="btn btn-quiet btn-sm" id="shift-next" aria-label="Search one day later"><span></span><i data-icon="right"></i></button>
+        </div>
+      </div>
+
+      <button type="button" class="search-summary" id="search-summary" aria-expanded="false" aria-controls="search"></button>
+
+      <form class="search" id="search" novalidate autocomplete="off" aria-label="Flight search">
+        <div class="search-top">
+          <div class="seg" role="radiogroup" aria-label="Trip type">
+            <button type="button" role="radio" data-trip="oneway" aria-checked="true">One way</button>
+            <button type="button" role="radio" data-trip="return" aria-checked="false" tabindex="-1">Return</button>
+          </div>
+          <div class="pax" id="pax">
+            <button type="button" class="pax-btn" aria-haspopup="dialog" aria-expanded="false"><i data-icon="users"></i><span data-val>1 adult · Economy</span><i data-icon="down"></i></button>
+            <div class="pop pop-pax" role="dialog" aria-label="Travellers and cabin" hidden></div>
+          </div>
+        </div>
+
+        <div class="search-row">
+          <div class="places">
+            <div class="field airport" id="from-field">
+              <label class="field-label" for="from-input">From</label>
+              <div class="field-body">
+                <input id="from-input" class="field-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-list" placeholder="City or airport" spellcheck="false" autocapitalize="off">
+                <span class="field-sub" data-sub></span>
+              </div>
+              <span class="code field-code" data-code></span>
+              <div class="pop pop-list" role="listbox" id="from-list" aria-label="Departure airports" hidden></div>
+            </div>
+            <button type="button" class="swap" id="swap" aria-label="Swap departure and arrival"><i data-icon="swap"></i></button>
+            <div class="field airport" id="to-field">
+              <label class="field-label" for="to-input">To</label>
+              <div class="field-body">
+                <input id="to-input" class="field-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-list" placeholder="City or airport" spellcheck="false" autocapitalize="off">
+                <span class="field-sub" data-sub></span>
+              </div>
+              <span class="code field-code" data-code></span>
+              <div class="pop pop-list" role="listbox" id="to-list" aria-label="Arrival airports" hidden></div>
+            </div>
+          </div>
+
+          <div class="dates" id="dates">
+            <button type="button" class="field field-btn" data-pick="depart" aria-haspopup="dialog"><span class="field-label">Depart</span><span class="field-val" data-val></span></button>
+            <button type="button" class="field field-btn" data-pick="return" aria-haspopup="dialog"><span class="field-label">Return</span><span class="field-val" data-val></span></button>
+            <div class="pop pop-cal" role="dialog" aria-label="Choose dates" hidden></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-search"><i data-icon="search"></i><span>Search</span></button>
+        </div>
+        <p class="form-error" id="form-error" role="alert"></p>
+      </form>
+
+      <div class="hero-foot">
+        <p class="sky" id="sky" aria-live="polite"></p>
+        <p class="source-note" id="source-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="results" id="results" hidden aria-labelledby="list-title">
+    <div class="wrap">
+      <p class="notice notice-sample" id="sample-note" hidden><i data-icon="info"></i><span><strong>Sample fares, not real prices.</strong> This copy of FlightFinder has no fare key yet, so it shows generated examples to demonstrate the app. Sellers open their real websites. Add a free SerpApi key to show live fares.</span></p>
+      <div class="results-grid">
+        <div class="filters-col">
+          <aside class="filters is-idle" id="filters" aria-label="Filters"></aside>
+        </div>
+        <div class="results-main">
+          <div class="insight" id="insight" hidden></div>
+          <ol class="steps" id="steps" hidden>
+            <li data-step="outbound"><span class="step-n">1</span>Outbound</li>
+            <li data-step="return"><span class="step-n">2</span>Return</li>
+            <li data-step="book"><span class="step-n">3</span>Book</li>
+          </ol>
+          <div class="pinned" id="pinned" hidden></div>
+          <h2 class="list-title" id="list-title"></h2>
+          <div class="list-tools">
+            <div class="sorts" id="sorts" role="group" aria-label="Sort flights">
+              <button type="button" class="sort" data-sort="best" aria-pressed="true" title="Balances price, journey time and stops"><span class="sort-name">Best</span><span class="sort-val"></span></button>
+              <button type="button" class="sort" data-sort="cheapest" aria-pressed="false"><span class="sort-name">Cheapest</span><span class="sort-val"></span></button>
+              <button type="button" class="sort" data-sort="fastest" aria-pressed="false"><span class="sort-name">Fastest</span><span class="sort-val"></span></button>
+              <button type="button" class="sort" data-sort="earliest" aria-pressed="false"><span class="sort-name">Earliest</span><span class="sort-val"></span></button>
+              <span class="sort-ink" aria-hidden="true"></span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm filters-btn" id="open-filters"><i data-icon="filters"></i>Filters</button>
+          </div>
+          <p class="list-meta" id="list-meta" role="status"></p>
+          <ol class="list" id="list"></ol>
+          <div class="state" id="list-state" hidden></div>
+          <button type="button" class="btn btn-secondary more" id="more" hidden></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="story" id="how" aria-labelledby="how-title">
+    <div class="wrap story-in">
+      <div class="story-head">
+        <h2 id="how-title">Why fares change, and what FlightFinder does about it</h2>
+        <p>Most price jumps have a plain cause. Here is how fares move, and how this site keeps your searches from being used against you.</p>
+      </div>
+      <dl class="story-list">
+        <div>
+          <dt>Seats sell in price steps</dt>
+          <dd>Airlines release each flight in fare steps. When the cheapest step sells out, the next one shows, so a fare can rise between two searches whether or not anyone is tracking you.</dd>
+        </div>
+        <div>
+          <dt>Your repeat searches stay anonymous</dt>
+          <dd>Fare sources only ever see our server. They can’t link one search to the next or to your device, so nothing about you can shape the price you are shown.</dd>
+        </div>
+        <div>
+          <dt>Prices are live, then held briefly</dt>
+          <dd>Each search fetches fares from Google Flights through SerpApi. The same search within 20 minutes reuses that answer, so refreshing doesn’t send anything new.</dd>
+        </div>
+        <div>
+          <dt>Only sellers we can vouch for</dt>
+          <dd>The airline itself is always listed first. Agencies appear only if they are on our verified list. Everyone else is hidden and counted, because unknown sellers are where fare scams happen.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="story" id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap story-in">
+      <div class="story-head">
+        <h2 id="privacy-title">Private by how it is built, not by a promise</h2>
+        <p>Every point below can be checked in your browser’s developer tools. The counter in the top bar reads the same records, live.</p>
+      </div>
+      <dl class="story-list">
+        <div>
+          <dt>Your IP address</dt>
+          <dd>Fares, airline logos and live aircraft are all fetched by our server. Fare sites and data feeds never see your IP address.</dd>
+        </div>
+        <div>
+          <dt>Cookies and storage</dt>
+          <dd>None. No account, no analytics, nothing saved on your device. Close the tab and nothing is left behind.</dd>
+        </div>
+        <div>
+          <dt>A locked-down page</dt>
+          <dd>A security policy tells your browser this page may only talk to this website. Any attempt to reach another company is blocked and counted.</dd>
+        </div>
+        <div>
+          <dt>When you book</dt>
+          <dd>The airline or agency sees your visit once you open their site, like any website. We send no referrer, so they don’t learn where you came from.</dd>
+        </div>
+        <div>
+          <dt>What no website can hide</dt>
+          <dd>Our hosting network carries your connection, as it does for every site. FlightFinder’s code never reads, logs or keeps IP addresses.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <span class="brand brand-small"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 17.5C7 9.5 17 9.5 19.5 17.5"/><circle cx="4.5" cy="17.5" r="2.25"/><circle cx="19.5" cy="17.5" r="2.25"/></svg>FlightFinder</span>
+    <p>Live fares: Google Flights via SerpApi · Live aircraft: adsb.lol · Airports: OurAirports · Land outlines: Natural Earth · Type: Geist · Icons: Lucide</p>
+  </div>
+</footer>
+
+<dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
+  <div class="drawer-panel">
+    <header class="drawer-head">
+      <div>
+        <p class="drawer-kicker"></p>
+        <h2 id="drawer-title">Choose where to book</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="Close"><i data-icon="x"></i></button>
+    </header>
+    <div class="drawer-trip"></div>
+    <div class="drawer-body"></div>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="sheet" aria-label="Filters">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <span class="sheet-title">Filters</span>
+      <button type="button" class="icon-btn" data-sheet-close aria-label="Close filters"><i data-icon="x"></i></button>
+    </div>
+    <div class="sheet-body"></div>
+    <div class="sheet-foot"><button type="button" class="btn btn-primary" data-sheet-close>Show flights</button></div>
+  </div>
+</dialog>
+</body>
+</html>
