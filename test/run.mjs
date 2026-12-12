@@ -308,6 +308,20 @@ describe('files-only copy for GitHub Pages', () => {
     assert.match(read('index.html'), /http-equiv="Content-Security-Policy"/);
   });
 
+  test('says it is a demo, and keeps no line that only the server version makes true', () => {
+    const html = read('index.html');
+    assert.match(html, /<title>FlightFinder demo · Flights, searched privately<\/title>/);
+    assert.match(html, /<h1 class="hero-title">Flights, searched privately<\/h1>/);
+    assert.match(html, /This demo runs in your browser and shows sample fares, not real prices\./);
+    assert.match(html, /GitHub logs visitors’ IP addresses for security/);
+    for (const line of ['Real fares, searched privately', 'Compare real flight fares', 'how this site keeps',
+      'are all fetched by our server', 'Our hosting network', 'Live fares:']) {
+      assert.ok(!html.includes(line), `still in the demo: ${line}`);
+    }
+    // the full version keeps its own wording
+    assert.match(fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8'), /<h1 class="hero-title">Real fares, searched privately<\/h1>/);
+  });
+
   test('every module the in-browser engine loads is in the copy, with its own imports', () => {
     const names = [...read('assets/js/local-api.js').matchAll(/'(\w+)'/g)].map(m => m[1])
       .filter(n => fs.existsSync(path.join(ROOT, 'lib', `${n}.js`)));
