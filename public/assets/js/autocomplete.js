@@ -1,6 +1,6 @@
 // Airport combobox: type a city, airport, code or old name ("Bombay").
 
-import { searchAirports } from './data.js';
+import { airportsLoaded, searchAirports } from './data.js';
 import { icon } from './icons.js';
 import { html } from './format.js';
 import { placePop } from './motion.js';
@@ -52,7 +52,7 @@ export class AirportField {
     this.rows = searchAirports(query);
     this.active = this.rows.length ? 0 : -1;
     if (!this.rows.length) {
-      this.list.innerHTML = `<div class="opt-empty">No airport matches “${html(query)}”</div>`;
+      this.list.innerHTML = `<div class="opt-empty">${airportsLoaded() ? `No airport matches “${html(query)}”` : 'Loading airports…'}</div>`;
     } else {
       const head = query.trim() ? '' : '<div class="opt-head">Popular</div>';
       this.list.innerHTML = head + this.rows.map((r, i) => {
@@ -74,6 +74,13 @@ export class AirportField {
     }
     this.open();
     this.highlight();
+  }
+
+  // the airport list has arrived: answer whatever was typed before it did
+  refresh() {
+    if (this.value) return;
+    if (!this.list.hidden) this.update(this.query);
+    else if (this.input.value.trim()) { this.update(this.input.value); this.pick(0, false); this.close(); }
   }
 
   key(e) {

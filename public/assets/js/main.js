@@ -471,6 +471,8 @@ Promise.all([loadAirports(), bin('land-1.bin'), bin('land-05.bin')])
     globe.setData({ coarse, fine, lights: lights() });
     placeGlobe(true);
     $('#globe').classList.add('is-ready');
+    from.refresh();
+    to.refresh();
     if (!route()) onPlaces();
   })
   .catch(() => {

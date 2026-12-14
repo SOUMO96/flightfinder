@@ -41,6 +41,8 @@ const METROS = [
 ].map(([name, codes]) => ({ name, codes: codes.split(' ') }));
 const metroOf = new Map();
 
+export const airportsLoaded = () => airports.length > 0;
+
 export async function loadAirports() {
   const res = await fetch(new URL('../data/airports.json', import.meta.url));
   if (!res.ok) throw new Error(`airports.json: ${res.status}`);
