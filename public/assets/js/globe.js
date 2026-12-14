@@ -6,7 +6,20 @@ import { DEG, toVec, greatCircle, subsolarPoint, centralAngle, midpoint, destina
 
 const INK = '237,234,228';
 const AMBER = '242,179,61';
-const ORIGIN_ZOOM = 3.6;
+const GROUND = '#121211';
+const ORIGIN_ZOOM = 5.5;
+const SKY_RING = Math.sin(463 / 6371); // the live aircraft's 250 nautical miles, as a share of the globe's radius
+
+// Aircraft from above: nose towards +x, 24 units long
+const JET = new Path2D('M12 0C11.9-.75 10.4-1.4 8.4-1.4L3.7-1.4L2.35-3.5L3.5-3.5C4.2-3.5 4.2-5 3.5-5L1.4-5L-2.7-11.6C-2.9-11.9-4.3-12-4.2-11.5L-1.25-4.4L-1.5-1.4L-7.4-1.15L-10.3-4.8C-10.5-5-11.6-5-11.5-4.6L-10.5-.85L-12 0L-10.5.85L-11.5 4.6C-11.6 5-10.5 5-10.3 4.8L-7.4 1.15L-1.5 1.4L-1.25 4.4L-4.2 11.5C-4.3 12-2.9 11.9-2.7 11.6L1.4 5L3.5 5C4.2 5 4.2 3.5 3.5 3.5L2.35 3.5L3.7 1.4L8.4 1.4C10.4 1.4 11.9.75 12 0Z');
+const LIGHT = new Path2D('M9.4 0C9.4-.7 8.6-1.3 7-1.4L4.6-1.5L4.1-10.6C4-11.2 3.7-11.5 3.1-11.5L1.5-11.5C1-11.5.7-11.2.7-10.6L.3-1.4L-6.2-.75L-6.6-3.9C-6.7-4.3-6.9-4.5-7.3-4.5L-8.4-4.5C-8.8-4.5-9-4.3-9-3.9L-8.9-.5L-9.6 0L-8.9.5L-9 3.9C-9 4.3-8.8 4.5-8.4 4.5L-7.3 4.5C-6.9 4.5-6.7 4.3-6.6 3.9L-6.2.75L.3 1.4L.7 10.6C.7 11.2 1 11.5 1.5 11.5L3.1 11.5C3.7 11.5 4 11.2 4.1 10.6L4.6 1.5L7 1.4C8.6 1.3 9.4.7 9.4 0Z');
+const HELICOPTER = new Path2D('M8 0C8-2 6.2-3.1 3.6-3.1C1-3.1-.9-2.2-2-.85L-9.8-.65L-9.8-2.7L-11.4-2.7L-11.4 2.7L-9.8 2.7L-9.8.65L-2 .85C-.9 2.2 1 3.1 3.6 3.1C6.2 3.1 8 2 8 0ZM10.4-7.2L9.4-8.2L2.6-1.4L-4.2-8.2L-5.2-7.2L1.6-.4L2 0L1.6.4L-5.2 7.2L-4.2 8.2L2.6 1.4L9.4 8.2L10.4 7.2L3.6.4L3.2 0L3.6-.4Z');
+
+const look = (outline, scale, color = `rgb(${INK})`) => ({ outline, scale, color, picture: null, px: 0 });
+// by the category each aircraft broadcasts about itself; anything else is drawn as a mid-size jet
+const LOOKS = { A1: look(LIGHT, 0.8), A2: look(JET, 0.85), A5: look(JET, 1.25), A7: look(HELICOPTER, 0.95) };
+const MIDSIZE = look(JET, 1);
+const ON_ROUTE = look(JET, 1, 'rgb(255,240,214)');
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const wrap = d => ((d % 360) + 540) % 360 - 180;
 const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -111,7 +124,8 @@ export class Globe {
 
   setPlanes(list) {
     const t0 = Date.now();
-    this.planes = list.map(p => ({ lat: p[0], lon: p[1], track: p[2], gs: p[3], alt: p[4], cs: p[5], type: p[6], airline: p[7], t0 }));
+    this.planes = list.map(p => ({ lat: p[0], lon: p[1], track: p[2], gs: p[3], alt: p[4], cs: p[5], type: p[6], airline: p[7], look: LOOKS[p[8]] || MIDSIZE, t0 }))
+      .sort((a, b) => b.alt - a.alt); // highest first
     this.dirty = true;
   }
 
@@ -313,7 +327,7 @@ export class Globe {
       ctx.setLineDash([]);
     }
 
-    this.drawPlanes(proj, out, dpr);
+    this.drawPlanes(proj, out, dpr, R);
     const progress = this.drawRoute(t, proj, out, cx, cy, R, dpr);
 
     if (lens > 0.01) {
@@ -331,43 +345,61 @@ export class Globe {
     } else if (this.origin) this.drawMarker(this.origin, proj, out, dpr, 1);
   }
 
-  drawPlanes(proj, out, dpr) {
+  // Stamps one aircraft. Its picture is drawn once per size, because tracing hundreds of outlines
+  // on every frame would stutter, and at twice the size, so it stays crisp when turned.
+  drawAircraft(kind, x, y, angle, length, shrink = 1, alpha = 1) {
+    const px = Math.round(length * kind.scale * 2);
+    if (kind.px !== px) {
+      const edge = 5 * this.dpr; // a dark edge lifts it off the map and off its neighbours
+      const c = kind.picture ||= document.createElement('canvas');
+      c.width = c.height = Math.ceil(px * 1.04 + edge);
+      const g = c.getContext('2d'), k = px / 24;
+      g.setTransform(k, 0, 0, k, c.width / 2, c.height / 2);
+      g.lineJoin = 'round';
+      g.lineWidth = edge / k;
+      g.strokeStyle = GROUND;
+      g.stroke(kind.outline);
+      g.fillStyle = kind.color;
+      g.fill(kind.outline);
+      kind.px = px;
+    }
+    const ctx = this.ctx, half = kind.picture.width / 2;
+    const c = Math.cos(angle) * shrink / 2, s = Math.sin(angle) * shrink / 2;
+    ctx.setTransform(c, s, -s, c, x, y);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(kind.picture, -half, -half);
+    ctx.globalAlpha = 1;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  drawPlanes(proj, out, dpr, R) {
     this.hits.length = 0;
     if (!this.planes.length) return;
-    const ctx = this.ctx;
     const now = Date.now();
-    ctx.fillStyle = `rgba(${INK},0.8)`;
-    ctx.strokeStyle = `rgba(${INK},0.22)`;
-    ctx.lineWidth = dpr;
+    // as large as the crowd in the ring allows; when even the smallest size has no room,
+    // the highest aircraft are shown and the ones they would cover are left out
+    const room = (1.4 * R * SKY_RING) / Math.sqrt(this.planes.length);
+    const length = Math.max(9 * dpr, Math.min(17 * dpr, room));
+    const gap = length * Math.max(0.5, Math.min(1.1, (0.5 * length) / room));
+    const shown = [];
     for (const p of this.planes) {
       const secs = this.reduced ? 0 : Math.min(90, (now - p.t0) / 1000);
       const [lat, lon] = p.gs > 40 ? destination(p.lat, p.lon, p.track, (p.gs * 1.852 * secs) / 3600) : [p.lat, p.lon];
       const v = toVec(lat, lon);
       proj(v[0], v[1], v[2]);
       if (out[0] <= 0) continue;
-      const sx = out[1], sy = out[2];
-      if (this.clip && Math.hypot(sx - this.clip.x, sy - this.clip.y) > this.clip.r) continue;
-      const [alat, alon] = destination(lat, lon, p.track, 30);
-      const va = toVec(alat, alon);
+      const x = out[1], y = out[2];
+      if (this.clip && Math.hypot(x - this.clip.x, y - this.clip.y) > this.clip.r) continue;
+      if (shown.some(q => (q.x - x) ** 2 + (q.y - y) ** 2 < gap * gap)) continue;
+      const va = toVec(...destination(lat, lon, p.track, 30));
       proj(va[0], va[1], va[2]);
-      const ang = Math.atan2(out[2] - sy, out[1] - sx);
-      const len = 5 * dpr;
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(ang);
-      ctx.beginPath();
-      ctx.moveTo(-len * 2.6, 0);
-      ctx.lineTo(-len * 0.9, 0);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(len, 0);
-      ctx.lineTo(-len * 0.7, len * 0.62);
-      ctx.lineTo(-len * 0.35, 0);
-      ctx.lineTo(-len * 0.7, -len * 0.62);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-      this.hits.push({ x: sx / dpr, y: sy / dpr, plane: p });
+      shown.push({ x, y, angle: Math.atan2(out[2] - y, out[1] - x), plane: p });
+    }
+    // seen from above, so one coming in to land is smaller and dimmer, under those at cruise
+    for (let i = shown.length - 1; i >= 0; i--) {
+      const { x, y, angle, plane } = shown[i], height = smooth(0, 30000, plane.alt);
+      this.drawAircraft(plane.look, x, y, angle, length, 0.7 + 0.3 * height, 0.62 + 0.33 * height);
+      this.hits.push({ x: x / dpr, y: y / dpr, plane });
     }
   }
 
@@ -413,27 +445,36 @@ export class Globe {
     ctx.lineCap = 'round';
     ctx.stroke();
 
-    // a light travelling along the finished arc
-    if (progress >= 1 && !this.reduced) {
-      const period = 2600 + r.angle * 2600;
-      const phase = ((t - r.born - 1600) % period) / period;
-      const head = Math.floor(phase * n);
-      for (let k = 0; k < 18; k++) {
-        const i = head - k;
-        if (i < 1 || !screen[i] || !screen[i - 1]) continue;
+    // an aircraft draws the arc, then keeps flying it with a trail of light behind;
+    // with reduced motion it rests halfway
+    let flown = progress, fade = 1 - smooth(0.9, 1, progress);
+    if (this.reduced) { flown = 0.5; fade = 1; }
+    else if (progress >= 1) {
+      const period = 5200 + r.angle * 3600;
+      flown = smooth(0, 1, ((t - r.born - 1600) % period) / period);
+      fade = smooth(0, 0.08, flown) * (1 - smooth(0.92, 1, flown));
+    }
+    // a point between two samples, so slow flight stays smooth
+    const at = f => {
+      const i = Math.max(0, Math.min(n - 1, Math.floor(f))), k = f - i, a = screen[i], b = screen[i + 1];
+      return a && b ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : null;
+    };
+    const head = flown * n, here = at(head);
+    if (here && fade > 0) {
+      for (let k = 0; k < 20 && !this.reduced; k++) {
+        const a = head - k - 1 < 0 ? null : at(head - k - 1), b = at(head - k);
+        if (!a || !b) break;
         ctx.beginPath();
-        ctx.moveTo(screen[i - 1][0], screen[i - 1][1]);
-        ctx.lineTo(screen[i][0], screen[i][1]);
-        ctx.strokeStyle = `rgba(255,236,200,${(0.9 * (1 - k / 18)).toFixed(3)})`;
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.strokeStyle = `rgba(255,236,200,${(0.9 * fade * (1 - k / 20)).toFixed(3)})`;
         ctx.lineWidth = 2.2 * dpr;
         ctx.stroke();
       }
-      if (screen[head]) {
-        ctx.beginPath();
-        ctx.arc(screen[head][0], screen[head][1], 2.4 * dpr, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,240,214,1)';
-        ctx.fill();
-      }
+      const back = at(Math.max(0, head - 1)) || here, ahead = at(Math.min(n, head + 1)) || here;
+      const disc = Math.min(this.W, this.H) * this.layout.r;
+      this.drawAircraft(ON_ROUTE, here[0], here[1], Math.atan2(ahead[1] - back[1], ahead[0] - back[0]),
+        Math.max(16 * dpr, Math.min(26 * dpr, disc * 0.07)), 1, fade);
     }
 
     return progress;

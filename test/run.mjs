@@ -334,6 +334,28 @@ describe('following Google’s booking links', () => {
   });
 });
 
+// ---------------------------------------------------------------- live aircraft
+
+describe('live aircraft', () => {
+  test('GET /api/aircraft passes on each aircraft’s own category, so the map can draw the right shape', async () => {
+    const { handle } = await import('../lib/handlers.js');
+    const realFetch = globalThis.fetch;
+    const ac = [
+      { lat: 51.5, lon: -0.4, track: 90, gs: 420, alt_baro: 35000, flight: 'BAW123 ', t: 'B77W', category: 'A5' },
+      { lat: 51.4, lon: -0.2, track: 10, gs: 110, alt_baro: 1500, flight: 'HLE27', t: 'A139', category: 'A7' },
+      { lat: 51.6, lon: -0.3, track: 45, gs: 300, alt_baro: 20000, flight: 'EZY9', t: 'A20N' },
+      { lat: 51.47, lon: -0.45, track: 0, gs: 5, alt_baro: 'ground', flight: 'TAXI1', t: 'A320', category: 'A3' }
+    ];
+    globalThis.fetch = async () => new Response(JSON.stringify({ ac }), { status: 200 });
+    const res = { statusCode: 0, setHeader() {}, end(b) { this.body = JSON.parse(b); } };
+    try {
+      await handle('aircraft', { method: 'GET', url: '/api/aircraft?lat=51.5&lon=-0.5', headers: {} }, res);
+      assert.equal(res.statusCode, 200);
+      assert.deepEqual(res.body.aircraft.map(a => [a[5], a[6], a[8]]), [['BAW123', 'B77W', 'A5'], ['HLE27', 'A139', 'A7'], ['EZY9', 'A20N', '']]);
+    } finally { globalThis.fetch = realFetch; }
+  });
+});
+
 // ---------------------------------------------------------------- the GitHub Pages copy
 
 describe('files-only copy for GitHub Pages', () => {

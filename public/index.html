@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#121211">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon.svg?v=2" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/app.css">
 <script type="module" src="assets/js/main.js"></script>
@@ -20,7 +20,8 @@
 <header class="topbar">
   <div class="wrap topbar-in">
     <a class="brand" href="#/" aria-label="FlightFinder, new search">
-      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 17.5C7 9.5 17 9.5 19.5 17.5"/><circle cx="4.5" cy="17.5" r="2.25"/><circle cx="19.5" cy="17.5" r="2.25"/></svg>
+      <!-- an aircraft made of two Fs, back to back: stem, wing, tail -->
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><g id="mark"><path d="M29.99.63C28.21.08 25.25 1.36 22.88 3.73L20.22 6.39L2.92 3.74L1.11 5.55L15.07 11.54L10.21 16.4L2.13 15.16L.5 16.79L7.02 19.58L4.24 22.36L5.06 25.55Z"/><path class="brand-f" d="M31.37 2.01C31.92 3.79 30.64 6.75 28.27 9.12L25.61 11.78L28.26 29.08L26.45 30.89L20.46 16.93L15.6 21.79L16.84 29.87L15.21 31.5L12.42 24.98L9.64 27.76L6.45 26.94Z"/></g></svg>
       <span>FlightFinder</span>
     </a>
     <nav class="topnav" aria-label="About">
@@ -233,7 +234,7 @@
 
 <footer class="footer">
   <div class="wrap footer-in">
-    <span class="brand brand-small"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 17.5C7 9.5 17 9.5 19.5 17.5"/><circle cx="4.5" cy="17.5" r="2.25"/><circle cx="19.5" cy="17.5" r="2.25"/></svg>FlightFinder</span>
+    <span class="brand brand-small"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>FlightFinder</span>
     <p>Live fares: Google Flights via SerpApi · Live aircraft: adsb.lol · Airports: OurAirports · Land outlines: Natural Earth · Type: Geist · Icons: Lucide</p>
   </div>
 </footer>
