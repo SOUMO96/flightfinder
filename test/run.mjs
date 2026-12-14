@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import { validateSearch, validateToken } from '../lib/validate.js';
 import { verifySeller, onSellerSite, TRUSTED_AGENCIES } from '../lib/sellers.js';
+import { refreshTarget } from '../lib/http.js';
 import { AIRLINES } from '../lib/airlines.js';
 import { normalizeResults, normalizeBooking, proxiedLogo } from '../lib/normalize.js';
 import { sampleSearch, sampleReturns, sampleBooking, decodeToken } from '../lib/sample.js';
@@ -291,6 +292,45 @@ describe('sample fares', () => {
     assert.ok(options[0].site);
     assert.equal(options.at(-1).kind, 'unverified');
     assert.equal(options.at(-1).site, null);
+  });
+});
+
+// ---------------------------------------------------------------- following booking links
+
+describe('following Google’s booking links', () => {
+  const deep = 'https://www.goindigo.in/flight-select-redirection.html?cid=metasearch|googleflights&fareType=R&flightNumber=651#bom/del/20270104/INR/100';
+  const escaped = deep.replace(/&/g, '&amp;');
+
+  test('reads the redirect the way Google writes it: content first, address in inner quotes', () => {
+    assert.equal(refreshTarget(`<html><head><meta content="0;url='${escaped}'" http-equiv="refresh"></head></html>`), deep);
+    assert.equal(refreshTarget(`<meta content="0;url=&#39;${escaped}&#39;" http-equiv="refresh">`), deep);
+  });
+
+  test('reads the other common forms', () => {
+    assert.equal(refreshTarget(`<meta http-equiv="refresh" content="0; url=${escaped}">`), deep);
+    assert.equal(refreshTarget(`<META HTTP-EQUIV=refresh CONTENT='0;URL="${escaped}"'>`), deep);
+  });
+
+  test('ignores pages without a redirect', () => {
+    assert.equal(refreshTarget('<meta name="description" content="0;url=https://x.example">'), null);
+    assert.equal(refreshTarget('<meta http-equiv="refresh" content="30">'), null);
+    assert.equal(refreshTarget(''), null);
+  });
+
+  test('POST /api/book answers with the exact flight page, and refuses a redirect off the seller’s site', async () => {
+    const { handle } = await import('../lib/handlers.js');
+    const realFetch = globalThis.fetch;
+    const book = async target => {
+      globalThis.fetch = async () => new Response(`<meta content="0;url='${target}'" http-equiv="refresh">`, { status: 200 });
+      const res = { statusCode: 0, setHeader() {}, end(s) { this.body = JSON.parse(s); } };
+      const body = { site: 'https://www.goindigo.in', request: { url: 'https://www.google.com/travel/clk/f', postData: 'u=x' } };
+      await handle('book', { method: 'POST', url: '/api/book', headers: {}, body }, res);
+      return res.body;
+    };
+    try {
+      assert.deepEqual(await book(escaped), { url: deep, direct: true });
+      assert.deepEqual(await book('https://goindigo.in.cheap.example/'), { url: 'https://www.goindigo.in', direct: false });
+    } finally { globalThis.fetch = realFetch; }
   });
 });
 
